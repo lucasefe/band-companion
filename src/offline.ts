@@ -1,6 +1,5 @@
 import type { Track } from './tracks'
 
-// Must match the cache name read by the service worker (src/sw.ts).
 export const TRACK_CACHE = 'tracks-v1'
 
 export interface OfflineProgress {
@@ -64,17 +63,11 @@ export async function downloadTracks(
   }
 }
 
-// --- one track at a time: what the leader needs before it can play ----------------------
+// --- one track at a time: stored in the background while it streams ----------------------
 
 export interface FileProgress {
   loaded: number // bytes so far, across the files
   total: number // bytes expected, across the files (0 when unknown)
-}
-
-export async function isCached(url: string): Promise<boolean> {
-  if (!offlineSupported) return false
-  const cache = await caches.open(TRACK_CACHE)
-  return (await cache.match(url)) !== undefined
 }
 
 // Download the given files into the cache if they are not there yet. Unlike downloadTracks()
@@ -134,8 +127,7 @@ export async function ensureCached(
   }
 }
 
-// A blob: URL for a cached file, or null. Playing from a blob keeps the service worker — and
-// its range slicing of 60 MB responses — out of the audio path entirely. Callers revoke it.
+// A blob: URL for a cached file, or null. Callers revoke it.
 export async function cachedBlobUrl(url: string): Promise<string | null> {
   if (!offlineSupported) return null
   const cache = await caches.open(TRACK_CACHE)

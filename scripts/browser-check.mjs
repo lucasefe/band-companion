@@ -50,12 +50,9 @@ await shot(phone, 'phone-list')
 if (firstArtist) {
   check('song list shows the artist', await phone.evaluate(`document.querySelector(".song .song-artist")?.textContent === ${js(firstArtist)}`), await phone.evaluate('document.querySelector(".song .song-artist")?.textContent'))
 }
-check('songs start as not downloaded', await phone.waitFor('document.querySelectorAll(".song.is-missing").length === document.querySelectorAll(".song").length', 5000), await phone.evaluate('`${document.querySelectorAll(".song.is-missing").length}/${document.querySelectorAll(".song").length}`'))
 await phone.evaluate('document.querySelector(".song").click()')
-check('tapping a song downloads it first', await phone.waitFor('document.querySelector(".song").classList.contains("is-downloading") || !document.querySelector(".now-playing").hidden', 5000))
-check('track loaded', await phone.waitFor('!document.querySelector(".now-playing").hidden', 60000))
-check('plays from the cache, not the network', await phone.evaluate('document.getElementById("audio").currentSrc.startsWith("blob:")'), await phone.evaluate('document.getElementById("audio").currentSrc.slice(0, 30)'))
-check('downloaded song no longer marked missing', await phone.waitFor('!document.querySelector(".song").classList.contains("is-missing") && document.querySelector(".song .song-dl").textContent === ""', 5000))
+check('track loaded right away', await phone.waitFor('!document.querySelector(".now-playing").hidden', 3000))
+check('a song not on the device streams', await phone.evaluate('new URL(document.getElementById("audio").currentSrc).pathname.startsWith("/audio/")'), await phone.evaluate('document.getElementById("audio").currentSrc.slice(0, 40)'))
 if (firstArtist) {
   check('now playing shows the artist', await phone.evaluate(`document.querySelector(".now-set").textContent.startsWith(${js(firstArtist)})`), await phone.evaluate('document.querySelector(".now-set").textContent'))
   check('source link opens outside the app', await phone.evaluate('(() => { const a = document.querySelector(".now-source"); return !a.hidden && a.target === "_blank" && /^https?:/.test(a.href) })()'))
@@ -92,14 +89,18 @@ check('bar back to live', await phone.evaluate('!document.querySelector(".seek")
 await phone.evaluate('document.getElementById("audio").currentTime = 52')
 await sleep(300)
 
-// --- A second song: download-then-load again, playing from the cache -----------
+// --- A second song, then back to the first: stored in the background meanwhile ---
 await phone.evaluate('document.querySelector(".songs-back").click()')
 await phone.evaluate(`[...document.querySelectorAll(".song")].find((b) => b.textContent.normalize("NFC").includes(${js(secondTitle)})).click()`)
-check('second song downloaded and loaded', await phone.waitFor(`document.querySelector(".now-title").textContent.normalize("NFC") === ${js(secondTitle)} && !document.querySelector(".transport-play").disabled`, 60000), await phone.evaluate('document.querySelector(".now-title").textContent'))
+check('second song loaded', await phone.waitFor(`document.querySelector(".now-title").textContent.normalize("NFC") === ${js(secondTitle)} && !document.querySelector(".transport-play").disabled`, 5000), await phone.evaluate('document.querySelector(".now-title").textContent'))
 check('second song starts at 0, paused', await phone.evaluate('document.getElementById("audio").paused && document.getElementById("audio").currentTime === 0'))
 await phone.evaluate('document.querySelector(".transport-play").click()')
-check('second song plays from a blob too', await phone.waitFor('document.getElementById("audio").currentTime > 1 && document.getElementById("audio").currentSrc.startsWith("blob:")', 10000))
+check('second song plays', await phone.waitFor('document.getElementById("audio").currentTime > 1', 10000))
 await phone.evaluate('document.querySelector(".transport-pause").click()')
+check('streamed songs stored in the background', await phone.waitFor(`caches.open("tracks-v1").then((c) => c.keys()).then((keys) => keys.length >= 2)`, 90000))
+await phone.evaluate('document.querySelector(".songs-back").click()')
+await phone.evaluate(`[...document.querySelectorAll(".song")].find((b) => b.textContent.normalize("NFC").includes(${js(firstTitle)})).click()`)
+check('a stored song plays from the device', await phone.waitFor(`document.querySelector(".now-title").textContent.normalize("NFC") === ${js(firstTitle)} && document.getElementById("audio").currentSrc.startsWith("blob:")`, 10000), await phone.evaluate('document.getElementById("audio").currentSrc.slice(0, 30)'))
 
 // --- Offline -------------------------------------------------------------------
 

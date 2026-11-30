@@ -308,21 +308,11 @@ button.chip:not(:disabled):active {
   gap: 2px;
 }
 
-.song-state,
-.song-dl {
+.song-state {
   font-size: 13px;
   font-weight: 600;
   color: var(--muted);
   white-space: nowrap;
-}
-
-.song.is-missing .song-title {
-  opacity: 0.55;
-}
-
-.song.is-downloading .song-dl {
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
 }
 
 .song.is-selected {

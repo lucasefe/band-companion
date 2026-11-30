@@ -206,7 +206,7 @@ instrument once; it is remembered as a template.
 - Tried and dropped (2026-10): a metronome track baked into the render (click in the drum gaps —
   the gap detection was not reliable enough to trust on stage) and a `.reference.wav` of the
   original for the app to mix in live (two 60 MB elements in one browser did not stay in
-  lockstep). The render is drums only; what the leader plays is exactly the render.
+  lockstep). The render is drums only; what plays is exactly the render.
 
 ### lyrics (studio recordings only — no live/cover timing)
 

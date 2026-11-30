@@ -2,9 +2,10 @@
 
 One repo, two halves, one contract between them:
 
-- **Player** (repo root): Vite 8 + vanilla TypeScript page, Cloudflare Worker + Durable Object
-  + R2. The leader phone plays into the console; followers see the lyrics live. No framework,
-  no unit tests, no lint config; `scripts/browser-check.mjs` is the regression suite.
+- **Player** (repo root): Vite 8 + vanilla TypeScript page, Cloudflare Worker + R2. Anyone who
+  opens the page plays the songs on their own device, with the lyrics following; nothing is
+  shared between devices (the leader/follower realtime sync was removed). No framework, no
+  unit tests, no lint config; `scripts/browser-check.mjs` is the regression suite.
 - **Importer** (`tools/backline/`, Python 3.12, uv): `backline add <song>` → one Reaper project
   (drums as MIDI, lyrics as markers) + song folder. **Once Reaper has saved the project it is the
   source**: `backline export <job>` reads the markers back into the `.lrc`; the user renders the
@@ -12,22 +13,21 @@ One repo, two halves, one contract between them:
 - **`tracks/<set>/<NN - Title>/`**: `Title.lrc` (one line per project marker, countdown first),
   `Title.wav` (rendered by the user in Reaper) — on one timeline, count-in first.
 
-The name was Band Companion; the deployed worker (`wrangler.jsonc` `name`), the R2 bucket and
-the leader-key localStorage key keep that name on purpose (URL, uploaded audio, signed-in
-leaders). Everything else says Backline. `README.md` is accurate; read it for the workflow.
+The name was Band Companion; the deployed worker (`wrangler.jsonc` `name`) and the R2 bucket
+keep that name on purpose (URL, uploaded audio). Everything else says Backline. `README.md` is accurate; read it for the workflow.
 
 ## Commands
 
 `mise install` sets up both halves (node + python + uv + ffmpeg + yt-dlp, then `npm ci && uv sync`).
 The venv is activated on `cd`; `backline` is on PATH. `UV_PROJECT` points uv at `tools/backline`.
 
-- `mise run dev` — Vite dev server; proxies `/audio` and `/ws` to `mise run dev:worker` (wrangler on 8787). Service worker is NOT active here.
-- `mise run dev:worker` — `wrangler dev` with local R2 and a local Durable Object. Fill local R2 with `mise run sync-audio -- --local` first.
-- `mise run typecheck` — `wrangler types` (generates the git-ignored `worker-configuration.d.ts`), then `tsc` for the page (`tsconfig.json`: `src`, `shared`) and the worker (`worker/tsconfig.json`). Run after any TS change.
+- `mise run dev` — Vite dev server; proxies `/audio` to `mise run dev:worker` (wrangler on 8787). Service worker is NOT active here.
+- `mise run dev:worker` — `wrangler dev` with local R2. Fill local R2 with `mise run sync-audio -- --local` first.
+- `mise run typecheck` — `wrangler types` (generates the git-ignored `worker-configuration.d.ts`), then `tsc` for the page (`tsconfig.json`: `src`) and the worker (`worker/tsconfig.json`). Run after any TS change.
 - `mise run build` — typecheck + `vite build`. `mise run preview` builds and serves `dist/` through the worker with the SW active; use it for caching, range requests, offline.
 - `mise run sync-audio` — hash the WAVs (one per song folder), upload missing ones to R2, rewrite `tracks/audio.json`. `--local` targets the wrangler dev bucket. Exits without touching the manifest when no WAVs are present (CI).
 - `mise run deploy` — sync audio + build + `wrangler deploy`. Needs `wrangler login`.
-- `mise run check:browser` (`node scripts/browser-check.mjs [url]`) — headless Chrome run-through (leader, lyrics, second song, followers, takeover, offline, tablet) against a running preview. Run it after UI or sync changes. It derives its lyric/title expectations from the first song folder in `tracks/`, so it follows the set list; it needs the local R2 filled (`mise run sync-audio -- --local`). After tapping a song, wait for `.now-title` to change (not for something that may already be visible from the previous song) — songs download before they load.
+- `mise run check:browser` (`node scripts/browser-check.mjs [url]`) — headless Chrome run-through (playback, lyrics, seeking, second song, offline, tablet) against a running preview. Run it after UI changes. It derives its lyric/title expectations from the first song folder in `tracks/`, so it follows the set list; it needs the local R2 filled (`mise run sync-audio -- --local`). After tapping a song, wait for `.now-title` to change (not for something that may already be visible from the previous song) — songs download before they load.
 - `mise run test` / `mise run test:slow` / `mise run lint` / `mise run fmt` — the importer (pytest, ruff).
 - `backline add <file|url> [--set .. --number ..]`, `backline export [<job>]` (saved project → `.lrc` + `backline.json`, newest `<Title>[-NNN].wav` kept as `<Title>.wav` and the rest removed; warns when the render is older than the project; without a job: every song folder under `tracks/` whose `backline.json` `job` exists — `mise run sync-audio`/`deploy` depend on it), `backline resimplify <job>` (reuses the job's saved options — pass `--count-in`/`--grid`/`--bpm` explicitly to change an existing job; config defaults only apply to new ones; a Reaper-saved project is kept and only the MIDI in `output/` is refreshed unless `--overwrite`), `backline lyrics <job>` (new lookup; a Reaper-saved project keeps its markers unless `--replace`, and a miss always leaves them), `backline rename <job> --title/--artist` (job dir, project, song folder + files incl. the render, then reruns output), `backline fx-template <RPP>`, `backline doctor`.
 
@@ -41,7 +41,7 @@ stored there (informational).
 
 ## Tracks
 
-- One folder per song: `tracks/<set>/<NN - Title>/` with one `.wav` (git-ignored) and optionally one `.lrc`/`.txt` (committed). Track id = folder path, used in the realtime protocol; renaming a folder changes the id.
+- One folder per song: `tracks/<set>/<NN - Title>/` with one `.wav` (git-ignored) and optionally one `.lrc`/`.txt` (committed). Track id = folder path; renaming a folder changes the id.
 - `tracks/audio.json` entries: `{ key, bytes, source, uploaded }`. `src/tracks.ts` reads it for audio (`/audio/<hash>.wav`) and globs lyrics with `import.meta.glob(..., { query: '?raw' })`. A song needs an audio entry to be listed; lyrics without audio only warn.
 - The `.lrc` is on the count-in timeline (countdown lines first) and is **generated from the project's markers** by `backline export`. Never hand-edit it; edit the markers in Reaper and export.
 - `backline.json` (committed) is the song's provenance: source hash + URL/file + yt-dlp meta, job path, timeline, `lyrics.source` (`project` once Reaper owns it, else the lookup). `catalog.find_by_hash()` dedupes `backline add` on it (an existing folder wins over `--set/--number`); `Job.find()` dedupes the job folder by the same hash. Renumbering = renaming the folder; the record moves with it.
@@ -50,40 +50,35 @@ stored there (informational).
 
 ## Worker
 
-- `worker/index.ts`: `/audio/:key` → R2 with range passthrough (`object.range` properties are checked by type, the local runtime leaves unused ones `undefined`), `/ws` → `Room` DO, else `env.ASSETS.fetch` (SPA fallback).
-- `worker/room.ts`: single room `main`, WebSocket Hibernation API, tags `leader`/`follower`, auto-pong for `ping`. Last state persisted in DO storage. A new authenticated leader closes previous leaders with `4002`; a wrong key is accepted then closed with `4001` so the client can tell it apart from a network failure.
-- `LEADER_KEY` default is in `wrangler.jsonc` `vars`; `wrangler secret put LEADER_KEY` overrides it. `shared/protocol.ts` is imported by both page and worker.
+- `worker/index.ts`: `/audio/:key` → R2 with range passthrough (`object.range` properties are checked by type, the local runtime leaves unused ones `undefined`), else `env.ASSETS.fetch` (SPA fallback).
+- `wrangler.jsonc` keeps the `v1`/`v2` migrations: `v2` (`deleted_classes: ["Room"]`) is what removed the old realtime Durable Object. Do not delete them.
 
-## Roles / realtime (`src/sync.ts`, `src/role.ts`, `src/main.ts`)
+## Playback (`src/main.ts`)
 
-- Role is local: a stored key means leader. The leader works fully offline; the socket only broadcasts. Only close codes `4001`/`4002` clear the key and demote; connection loss just shows "Leader · offline".
-- Demotion must clear the key, otherwise two devices with the key would take turns demoting each other on reconnect.
-- `Broadcaster.sync()` runs on every player state change but only sends on track/playing changes or seeks (> 1 s from expected); a 2 s heartbeat covers drift. `Follower.now()` extrapolates on the local clock while `playing`.
-- `main.ts` mounts `UI` (leader) or `FollowUI` (follower) into `#app` and swaps them at runtime; `Player` and the `<audio>` element are created once. There is deliberately **no second audio element on the leader** (a reference track and a baked metronome were tried and dropped: two 60 MB streams in one browser did not stay in lockstep, and the click in the gaps was not reliable). What the leader plays is exactly the Reaper render.
-- **The leader plays only from the offline cache.** `main.ts` `selectTrack()` runs `ensureCached()` (per-file download with byte progress, never evicts) then `cachedBlobUrl()` and hands the `blob:` URL to `Player.select(track, src)`; the previous blob URL is revoked. Streaming 60 MB WAVs stutters, and a blob keeps the service worker's range slicing of cached responses out of the audio path. Rows show `.song-dl` ("Not downloaded" / "Downloading 42 %") via `ui.updateDownloads()`/`updateDownloading()`. Followers (monitor) still stream through the SW.
-- `src/monitor.ts` (follower audio, "Muted / Listening" chip) uses the second `<audio id="monitor">`, never the leader's element. Off by default and loads nothing until toggled; `toggle()` must run inside the tap so iOS unlocks the element (`unlock()` does play+pause when there is nothing to play yet). It seeks on > 0.5 s drift from `Follower.now()`; the leader's 2 s heartbeat is what triggers corrections. Media-session handlers are claimed by whichever mode mounts (`Player.attachMediaSession()` vs `Monitor`).
+- `main.ts` creates `Player`, the `<audio>` element wiring and `UI` once. There is deliberately **one audio element** (a reference track and a baked metronome were tried and dropped: two 60 MB streams in one browser did not stay in lockstep, and the click in the gaps was not reliable). What plays is exactly the Reaper render.
+- **A tapped song is ready at once.** `selectTrack()` asks `cachedBlobUrl()`: a downloaded song plays from that `blob:` URL (the previous one is revoked), any other streams from `track.url` while `cacheInBackground()` → `ensureCached()` stores it (never evicts; a failure is ignored, the stream is what the user hears). The gig device should still tap **Download N tracks** first: streaming 60 MB WAVs over venue Wi-Fi stutters. There are no per-row download labels; the offline chip is the only download UI.
 
 ## Offline / service worker
 
 - `vite-plugin-pwa` in `injectManifest` mode; the SW source is `src/sw.ts`. Audio is excluded from `globPatterns` deliberately.
-- The page writes audio into Cache Storage (`src/offline.ts`); the SW only reads it and matches on `^/audio/`. Cache name `tracks-v1` is duplicated in both files and must stay in sync.
-- `workbox-range-requests` slices cached responses; Safari requests audio in byte ranges.
+- The page writes audio into Cache Storage (`src/offline.ts`, cache `tracks-v1`) and reads it back as blob URLs. **The SW has no audio route, on purpose**: answering a running stream's later range requests from the cache (once the background download landed) made Chrome drop the stream with `PIPELINE_ERROR_READ` (cause not pinned down; likely the cached copy lacking the network response's ETag). Removing the route fixed it. Do not add one back.
+- Uncached audio goes straight to the worker, which serves the byte ranges Safari asks for.
 - `registerType: 'prompt'`: updates show a "Reload" toast instead of auto-reloading. Keep it that way.
 
 ## Player / UI constraints
 
 - Tapping a song loads it (`Player.select`) and opens the lyrics view; Play / Pause / Restart act on the loaded track. Restart is `seek(0)`; seeks preserve playing/paused state.
-- Leader-only seeking: `.seek` (slider around the 6 px bar, negative margins give a 44 px target) previews during the drag and commits on release; `updatePlayer` skips the position while `scrubbing`. `LyricsView({ onSeek })` makes timed lines `role=button`; the follower constructs it without `onSeek`. `touchmove`/`wheel` on the lyrics hold auto-scroll for 4 s (`READ_AHEAD_HOLD`) so reading ahead is not fought; a tap does not trigger the hold.
+- Seeking: `.seek` (slider around the 6 px bar, negative margins give a 44 px target) previews during the drag and commits on release; `updatePlayer` skips the position while `scrubbing`. `LyricsView({ onSeek })` makes timed lines `role=button`. `touchmove`/`wheel` on the lyrics hold auto-scroll for 4 s (`READ_AHEAD_HOLD`) so reading ahead is not fought; a tap does not trigger the hold.
 - `audio.play()` must be called synchronously inside the tap handler (iOS). No `await` before it.
 - Screen Wake Lock: WebKit grants `wakeLock.request()` only with transient user activation (then remembers it for the page). On touch, `pointerdown` has no activation, `pointerup`/`click` do — request from those. `wakelock.ts` retries on any later `pointerup`/`keydown` while wanted and unheld, so a refused request heals on the next tap; it is re-acquired on `visibilitychange`.
-- `[hidden] { display: none !important }` is relied on; views are switched with `#app.view-songs` / `#app.view-lyrics` classes instead of `hidden` because the ≥ 700 px layout shows both. `#app.follow` is the follower layout.
+- `[hidden] { display: none !important }` is relied on; views are switched with `#app.view-songs` / `#app.view-lyrics` classes instead of `hidden` because the ≥ 700 px layout shows both.
 - `#app` grid rows are pinned with `grid-row` on each child because the set bar can be `display: none`.
 - `LyricsView` uses `offsetTop` relative to `.lyrics`, which must stay `position: relative`.
 - Mobile first: safe-area insets, `100dvh`, no hover styles, ≥ 48 px targets. UI copy uses real typographic characters (’ – — … ×) via `\u` escapes in TS.
 
 ## Verifying layouts without a device
 
-Plain `chrome --headless --screenshot` cannot do phone widths. `scripts/cdp.mjs` wraps the DevTools protocol (`Emulation.setDeviceMetricsOverride` with `mobile: true`, one browser context per simulated device so roles stay independent, `Network.emulateNetworkConditions` for offline). `scripts/browser-check.mjs` is the example to extend.
+Plain `chrome --headless --screenshot` cannot do phone widths. `scripts/cdp.mjs` wraps the DevTools protocol (`Emulation.setDeviceMetricsOverride` with `mobile: true`, one browser context per simulated device, `Network.emulateNetworkConditions` for offline). `scripts/browser-check.mjs` is the example to extend.
 
 ## Importer (`tools/backline/`)
 
@@ -200,9 +195,10 @@ increment; imperative subject, body says why.
 ## Status / next
 
 Done: merged repo; `backline add` with config, song folders, drums-only project with lyric
-markers; the Reaper project as the source (`export`, marker swap in `lyrics`); leader plays
-only downloaded tracks from blob URLs. Dropped after trying them live: the reference track in
-the app and the metronome baked into the render (see the Roles section). Reaper-saved projects
+markers; the Reaper project as the source (`export`, marker swap in `lyrics`); songs stream
+at once and are stored in the background (downloaded ones play from blob URLs); leader/follower realtime sync removed (every device
+is a plain player). Dropped after trying them live: the reference track in the app and the
+metronome baked into the render (see the Playback section). Reaper-saved projects
 predating countdown markers (`Ironic`, `No Podras`) have no countdown lines until
 `backline lyrics` or `--overwrite` is run on them.
 Open (see `docs/PLAN.md`): per-beat tempo map, quantized `essence`/`detailed` styles,

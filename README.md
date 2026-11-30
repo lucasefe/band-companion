@@ -2,9 +2,8 @@
 
 Everything a band needs behind it. Two halves in one repo:
 
-- **The player** — a web app on one phone (the *leader*, plugged into the console) plays the
-  backing track; everyone else opens the same address and follows the lyrics live. Works
-  offline once the tracks are downloaded.
+- **The player** — a web app: open the address, tap a song, and it plays the backing track
+  with the lyrics following along. Works offline once the tracks are downloaded.
 - **The importer** — `backline add <song>` turns an audio file or a YouTube link into a Reaper
   project: the drums transcribed to MIDI with your drum instrument on the track, a count-in,
   and the lyrics as markers on the ruler. From then on **the Reaper project is the source**:
@@ -25,7 +24,7 @@ tracks/Cumple de Guille/02 - Fotografía/
 └── backline.json       where it came from, tempo, count-in, where the lyrics came from
 ```
 
-The band plays to the drums and reads the lyrics; the leader's phone plays the file as it is.
+The band plays to the drums and reads the lyrics; the player plays the file as it is.
 
 ## Setup
 
@@ -219,48 +218,24 @@ note = 37
 
 ## Using the player
 
-Everyone opens the same URL and starts as a follower.
+Open the address. Every device is its own player; nothing is shared between them.
 
-### Leader
+1. **Tap a song** to load it. It is ready at once: a song that is not on the device yet streams, and is stored in the background so next time it plays from the device. Nothing plays yet; the transport appears at the bottom and, if the song has lyrics, they open. **‹ Songs** goes back to the list (on an iPad the list and the lyrics sit side by side).
+2. **Play** starts the track, or resumes from where you paused. **Pause** keeps the position. **Restart** goes back to the top; if it was playing it keeps playing.
+3. To jump somewhere, **tap a lyric line** and playback moves to it, or **tap or drag the progress bar** (the time shows where you'll land; it seeks when you let go). Scrolling the lyrics never seeks, and the list stops auto-scrolling for a few seconds while you read ahead.
+4. Loading another song unloads the current one. When a track ends it rewinds and waits.
 
-1. Tap **Lead** at the top and enter the leader key. The device switches to the player.
-2. **Tap a song** to load it. The leader never streams: a song that is not on the device yet is downloaded first (the row shows *Downloading 42 %*; songs not yet downloaded are marked), then loaded. Nothing plays yet; the transport appears at the bottom and, if the song has lyrics, they open. **‹ Songs** goes back to the list (on an iPad the list and the lyrics sit side by side).
-3. **Play** starts the track, or resumes from where you paused. **Pause** keeps the position. **Restart** goes back to the top; if it was playing it keeps playing.
-4. To jump somewhere, **tap a lyric line** and playback moves to it, or **tap or drag the progress bar** (the time shows where you'll land; it seeks when you let go). Followers jump along. Scrolling the lyrics never seeks, and the list stops auto-scrolling for a few seconds while you read ahead.
-5. Loading another song unloads the current one. When a track ends it rewinds and waits.
+The chips at the top show status: **Offline · xx MB** (all tracks stored on the device) or **Download N tracks** (tap to store them all at once), and **Awake** (screen won't lock).
 
-The chips at the top show status: **Offline · xx MB** (all tracks stored on the device) or **Download N tracks** (tap to store them all at once), **Awake** (screen won't lock), and **Leader · N** (connected, N followers; it reads **Leader · offline** when the room can't be reached). Tap **Leader** to step down.
+## Setting up a device for a gig
 
-There is only one leader. If a second device enters the key, the first one drops back to following and says so. The leader keeps playing with no internet; followers keep running on the last position they heard and catch up as soon as it is back.
-
-### Followers
-
-Open the address, that's it. The current song and the highlighted line follow the leader. **Live** means connected; **Leader offline** means the leader lost its connection and the lyrics keep running on the last known position. Tap once so the screen stays awake.
-
-Tap **Muted** to hear the drums track on this device too. It starts, pauses, and restarts with the leader and stays within a fraction of a second of it; there is no transport, the leader drives. Tap **Listening** to mute again. Nothing is downloaded while muted; listening streams the full WAV (about 10 MB per minute), which is worth knowing on cellular. If the chip says **Tap to listen**, the browser refused to start audio on its own; tapping it again fixes that.
-
-### Leader key
-
-The default key is `goodkarma`, set in `wrangler.jsonc`. To change it without committing anything:
-
-```
-npx wrangler secret put LEADER_KEY
-```
-
-Devices holding the old key are refused on their next connection and go back to following.
-
-## Setting up the devices for a gig
-
-Leader (iPhone or iPad on the console):
+On the iPhone or iPad that plays into the console:
 
 1. Open the site in Safari, then Share → **Add to Home Screen**. Launch it from the icon from now on.
-2. Tap **Lead** and enter the key.
-3. Tap **Download N tracks** while on Wi-Fi. When it reads **Offline · xx MB**, every track is on the device and playback works with no connection. After new songs are deployed, the chip shows how many are missing; tap it again.
-4. Tap any song once. The chip switches to **Awake**. If it says **Can't keep awake**, tap once more; if it still does, set Settings → Display & Brightness → Auto-Lock → Never for the gig.
-5. Optional: Settings → Accessibility → Guided Access locks the device to this app.
-6. Plug into the console with a USB-C (or Lightning) audio adapter or interface. Audio plays regardless of the ring/silent switch.
-
-Followers: open the address, tap once. Following needs internet (venue Wi-Fi or cellular); playback on the leader does not.
+2. Tap **Download N tracks** while on Wi-Fi. When it reads **Offline · xx MB**, every track is on the device and playback works with no connection. After new songs are deployed, the chip shows how many are missing; tap it again.
+3. Tap any song once. The chip switches to **Awake**. If it says **Can't keep awake**, tap once more; if it still does, set Settings → Display & Brightness → Auto-Lock → Never for the gig.
+4. Optional: Settings → Accessibility → Guided Access locks the device to this app.
+5. Plug into the console with a USB-C (or Lightning) audio adapter or interface. Audio plays regardless of the ring/silent switch.
 
 When a new version has been deployed, an **Update available** pill appears. Tap **Reload** between songs, not during one.
 
@@ -290,12 +265,12 @@ R2 and rewrites `tracks/audio.json`, which is committed so a build anywhere know
 
 ## Running locally
 
-Two processes: Vite for the page, Wrangler for the Worker (audio + realtime).
+Two processes: Vite for the page, Wrangler for the Worker (audio).
 
 ```
 mise run sync-audio -- --local   # put the WAVs into the local R2 used by wrangler dev
 mise run dev:worker              # worker on http://localhost:8787
-mise run dev                     # page on http://localhost:5173, proxies /audio and /ws to the worker
+mise run dev                     # page on http://localhost:5173, proxies /audio to the worker
 ```
 
 Other commands:
@@ -310,11 +285,11 @@ mise run test         # the importer's fast tests; test:slow runs the models end
 mise run lint         # ruff
 ```
 
-The service worker (offline support, update prompt) is only active in `preview`, not in `dev`. To try leader and follower locally, use two browser profiles (or a private window), since the role is stored per browser.
+The service worker (offline support, update prompt) is only active in `preview`, not in `dev`.
 
 ## Deploying to Cloudflare
 
-The app is a Cloudflare Worker with static assets (`wrangler.jsonc`): the Worker streams `/audio/*` from the R2 bucket, routes `/ws` to the `Room` Durable Object, and serves everything else from `dist/`. The worker is still named `band-companion` and the bucket `band-companion-audio` — that is the deployed URL and the uploaded audio, so they stay.
+The app is a Cloudflare Worker with static assets (`wrangler.jsonc`): the Worker streams `/audio/*` from the R2 bucket and serves everything else from `dist/`. The worker is still named `band-companion` and the bucket `band-companion-audio` — that is the deployed URL and the uploaded audio, so they stay.
 
 First time:
 
@@ -346,68 +321,28 @@ flowchart TB
         WAV["Title.wav (drums)"]
     end
 
-    subgraph leader["Leader device (on the console)"]
+    subgraph device["Any device"]
         direction LR
-        LUI["Player UI<br/>song list · transport · lyrics"]
-        LA["audio element"]
-        LB["Broadcaster"]
-        LUI --> LA
-        LA -- "position" --> LB
+        UI["Player UI<br/>song list · transport · lyrics"]
+        OFF["Cache Storage<br/>(downloaded tracks)"]
+        A["audio element"]
+        UI --> A
+        OFF -- "blob: URL" --> A
     end
 
     subgraph cf["Cloudflare Worker"]
         direction LR
-        DO[("Room<br/>Durable Object")]
         W["worker/index.ts"]
         R2[("R2 bucket")]
         AS["Static assets<br/>dist/"]
-        W -- "/ws" --> DO
         W -- "/audio/‹hash›.wav" --> R2
         W -- "everything else" --> AS
     end
 
-    subgraph followers["Follower phones"]
-        direction LR
-        FUI["Lyrics view"]
-        FF["Follower"]
-        FM["Monitor audio<br/>(optional)"]
-        FF --> FUI
-        FF --> FM
-    end
-
     ML --> LRC
-    ML --> REF
     RPP --> WAV
     tracks -- "mise run sync-audio" --> R2
-    LB -- "WebSocket: state" --> W
-    LA -- "audio, byte ranges" --> W
-    LR -- "audio, byte ranges" --> W
-    W -- "WebSocket: state" --> FF
-    W -- "audio, byte ranges" --> FM
-```
-
-### Realtime flow
-
-The room keeps the last state, so late joiners are in sync immediately. Followers do not stream a position; they receive it on every change and every two seconds while playing, and run their own clock in between.
-
-```mermaid
-sequenceDiagram
-    participant L as Leader
-    participant R as Room (Durable Object)
-    participant F as Follower
-
-    L->>R: connect /ws?role=leader&key=…
-    R-->>L: welcome · followers count
-    Note over R: wrong key → close 4001<br/>another leader → previous one closed 4002
-
-    F->>R: connect /ws?role=follower
-    R-->>F: welcome · last state
-
-    loop on play / pause / seek, and every 2 s while playing
-        L->>R: state { track, playing, position }
-        R-->>F: state
-        Note over F: position += time since received<br/>lyrics (and optional audio) follow
-    end
+    W -- "audio download" --> OFF
 ```
 
 ## How it works
@@ -428,13 +363,11 @@ sequenceDiagram
 
 - `scripts/sync-audio.mjs` hashes the WAVs, uploads them to R2 and writes `tracks/audio.json`.
 - `src/tracks.ts` builds the song list from `audio.json` plus the `.lrc`/`.txt` files found with `import.meta.glob`. Audio URLs are `/audio/<hash>.wav`.
-- `worker/index.ts` streams audio from R2 with byte-range support (Safari needs it) and hands `/ws` to `worker/room.ts`, a Durable Object holding one room: the leader's socket pushes `{ track, playing, position }` on every change and every two seconds while playing; follower sockets receive it, and late joiners get the last state.
-- `src/sync.ts` is the client side: `Broadcaster` for the leader, `Follower` for everyone else. Followers run the position on their own clock between updates, which is plenty for lyric lines. Both reconnect with backoff and when the app returns to the foreground.
-- `src/player.ts` wraps the main `<audio>` element. Playback starts synchronously inside the tap handler, which iOS requires. On the leader the element plays a `blob:` URL of the downloaded file (`src/offline.ts` `ensureCached` + `cachedBlobUrl`), never a network stream, so the service worker and its range slicing are out of the audio path.
+- `worker/index.ts` streams audio from R2 with byte-range support (Safari needs it).
+- `src/player.ts` wraps the `<audio>` element. Playback starts synchronously inside the tap handler, which iOS requires. A downloaded song plays from a `blob:` URL (`src/offline.ts` `cachedBlobUrl`); any other streams from `/audio/<hash>.wav` while `ensureCached` stores it in the background.
 - `src/lyrics.ts` parses LRC; `src/lyrics-view.ts` highlights and scrolls the current line every frame.
-- `src/monitor.ts` is the follower's optional audio: a second `<audio>` element that loads the leader's track and seeks whenever it drifts more than half a second from the extrapolated position.
-- `src/ui.ts` is the leader screen, `src/follow-ui.ts` the follower screen; `src/main.ts` mounts one or the other depending on whether the device holds a key (`src/role.ts`).
-- `src/offline.ts` downloads tracks into the Cache Storage API; `src/sw.ts` (Workbox) precaches the app shell and serves cached audio, slicing it for byte-range requests.
+- `src/ui.ts` is the screen; `src/main.ts` wires it to the player, the downloads and the wake lock.
+- `src/offline.ts` downloads tracks into the Cache Storage API; `src/sw.ts` (Workbox) precaches the app shell and leaves audio alone.
 - `src/wakelock.ts` uses the Screen Wake Lock API and re-acquires the lock when the app returns to the foreground.
 
 Icons are in `public/icons/`. To regenerate the PNGs from the SVGs with ImageMagick:

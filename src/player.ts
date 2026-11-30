@@ -70,7 +70,7 @@ export class Player {
   }
 
   // Loads the track without playing it. Selecting the current track is a no-op.
-  // `src` is what the element plays (a blob: URL of the downloaded file on the leader).
+  // `src` is what the element plays: a blob: URL when the file is downloaded, else the stream.
   select(track: Track, src: string = track.url): void {
     if (this.state.track?.id === track.id && this.state.status !== 'error') return
     this.audio.pause()

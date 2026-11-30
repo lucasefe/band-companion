@@ -22,36 +22,36 @@ const player = new Player(audioEl)
 
 let updateSW: ((reload?: boolean) => Promise<void>) | null = null
 let downloading = false
-let selecting = 0 // token: a later tap wins over a download still in flight
+let selecting = 0 // token: a later tap wins over a cache lookup still in flight
+const caching = new Set<string>() // urls being stored in the background
 let currentSrc: string | null = null
 
 async function selectTrack(track: Track): Promise<void> {
   if (player.getState().track?.id === track.id && player.getState().status !== 'error') return
   const token = ++selecting
-  try {
-    // Songs play only from the offline cache: streaming 60 MB WAVs over venue Wi-Fi
-    // stutters, and a blob: URL keeps the service worker's range slicing out of the audio path.
-    ui.updateDownloading(track.id, { loaded: 0, total: 0 })
-    await ensureCached([track.url], (progress) => {
-      if (token === selecting) ui.updateDownloading(track.id, progress)
-    })
-    if (token !== selecting) return
-    const src = await cachedBlobUrl(track.url)
-    if (!src) throw new Error('Not available offline')
-    if (token !== selecting) {
-      URL.revokeObjectURL(src)
-      return
-    }
-    if (currentSrc) URL.revokeObjectURL(currentSrc)
-    currentSrc = src
-    player.select(track, src)
-    ui.updateDownloading(track.id, null)
-    void refreshOfflineStatus()
-  } catch (err) {
-    if (token !== selecting) return
-    const message = err instanceof Error ? err.message : 'Download failed'
-    ui.updateDownloading(track.id, null, navigator.onLine ? message : 'Offline')
+  // A downloaded song plays from a blob: URL (no network needed);
+  // any other streams right away and is stored in the background for next time.
+  const cached = await cachedBlobUrl(track.url).catch(() => null)
+  if (token !== selecting) {
+    if (cached) URL.revokeObjectURL(cached)
+    return
   }
+  if (currentSrc) URL.revokeObjectURL(currentSrc)
+  currentSrc = cached
+  player.select(track, cached ?? track.url)
+  if (!cached) cacheInBackground(track.url)
+}
+
+// shortcut: a streamed song is fetched twice (the stream + this copy); share one download if data use matters.
+function cacheInBackground(url: string): void {
+  if (!offlineSupported || caching.has(url)) return
+  caching.add(url)
+  void ensureCached([url])
+    .then(() => {
+      if (!downloading) void refreshOfflineStatus()
+    })
+    .catch(() => {}) // best effort: the song is streaming anyway
+    .finally(() => caching.delete(url))
 }
 
 const ui = new UI(root, sets, {
@@ -97,7 +97,6 @@ async function refreshOfflineStatus(): Promise<void> {
   }
   ui.updateOffline({ kind: 'checking' })
   const cached = await cachedTrackIds(tracks)
-  ui.updateDownloads(cached)
   const missing = tracks.length - cached.size
   if (missing === 0) ui.updateOffline({ kind: 'ready', usage: await storageUsage() })
   else ui.updateOffline({ kind: 'missing', count: missing })
