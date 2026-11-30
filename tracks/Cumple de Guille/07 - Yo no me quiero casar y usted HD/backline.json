@@ -1,0 +1,53 @@
+{
+  "backline": "0.1.0",
+  "hash": "394ee8a8",
+  "song": {
+    "artist": "Turf",
+    "title": "Yo no me quiero casar y usted HD"
+  },
+  "source": {
+    "kind": "url",
+    "url": "https://www.youtube.com/watch?v=kiKCXChGFgA",
+    "file": "source.webm",
+    "meta": {
+      "id": "kiKCXChGFgA",
+      "title": "Turf - Yo no me quiero casar y usted (video oficial) HD",
+      "track": null,
+      "artist": null,
+      "album": null,
+      "channel": "PopArt Discos",
+      "uploader": "PopArt Discos",
+      "duration": 233,
+      "webpage_url": "https://www.youtube.com/watch?v=kiKCXChGFgA",
+      "upload_date": "20100620"
+    }
+  },
+  "job": "/Users/lucasefe/Code/lucasefe/backline/jobs/Turf - Yo no me quiero casar y usted HD (394ee8a8)",
+  "project": "Yo no me quiero casar y usted HD.RPP",
+  "files": {
+    "lyrics": "Yo no me quiero casar y usted HD.lrc",
+    "drums": "Yo no me quiero casar y usted HD.wav"
+  },
+  "timeline": {
+    "count_in_bars": 2,
+    "count_in_seconds": 4.0,
+    "song_starts_at": 3.7967,
+    "bpm": 120.0,
+    "meter": 4
+  },
+  "grid": {
+    "mode": "tracked",
+    "bpm": 120.0,
+    "confident_beats": 303,
+    "residual_p95_ms": 40.7,
+    "residual_max_ms": 611.4,
+    "dropped": 30,
+    "inserted": 0,
+    "reason": "straight fit too loose (p95 41 ms, max 611 ms)"
+  },
+  "lyrics": {
+    "source": "project",
+    "lines": 1
+  },
+  "updated": "2026-11-30T11:33:31"
+}

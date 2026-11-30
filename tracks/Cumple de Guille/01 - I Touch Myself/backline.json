@@ -22,7 +22,7 @@
       "upload_date": "20090305"
     }
   },
-  "job": "/Users/lucasefe/Music/Backline/jobs/Divinyls - I Touch Myself (ab2dfb0c)",
+  "job": "/Users/lucasefe/Code/lucasefe/backline/jobs/Divinyls - I Touch Myself (ab2dfb0c)",
   "project": "I Touch Myself.RPP",
   "files": {
     "lyrics": "I Touch Myself.lrc",
@@ -49,5 +49,5 @@
     "source": "project",
     "lines": 80
   },
-  "updated": "2026-10-26T15:34:25"
+  "updated": "2026-11-20T18:40:38"
 }

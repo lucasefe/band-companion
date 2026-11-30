@@ -1,0 +1,53 @@
+{
+  "backline": "0.1.0",
+  "hash": "1cbfa24e",
+  "song": {
+    "artist": "Iggy Pop",
+    "title": "Candy"
+  },
+  "source": {
+    "kind": "url",
+    "url": "https://www.youtube.com/watch?v=6bLOjmY--TA",
+    "file": "source.webm",
+    "meta": {
+      "id": "6bLOjmY--TA",
+      "title": "Iggy Pop - Candy",
+      "track": null,
+      "artist": null,
+      "album": null,
+      "channel": "Iggy Pop Official",
+      "uploader": "Iggy Pop Official",
+      "duration": 263,
+      "webpage_url": "https://www.youtube.com/watch?v=6bLOjmY--TA",
+      "upload_date": "20090311"
+    }
+  },
+  "job": "/Users/lucasefe/Code/lucasefe/backline/jobs/Iggy Pop - Candy (1cbfa24e)",
+  "project": "Candy.RPP",
+  "files": {
+    "lyrics": "Candy.lrc",
+    "drums": "Candy.wav"
+  },
+  "timeline": {
+    "count_in_bars": 2,
+    "count_in_seconds": 3.359933,
+    "song_starts_at": 3.006933,
+    "bpm": 142.86,
+    "meter": 4
+  },
+  "grid": {
+    "mode": "tracked",
+    "bpm": 142.86,
+    "confident_beats": 574,
+    "residual_p95_ms": 223.3,
+    "residual_max_ms": 355.5,
+    "dropped": 0,
+    "inserted": 1,
+    "reason": "straight fit too loose (p95 223 ms, max 355 ms)"
+  },
+  "lyrics": {
+    "source": "project",
+    "lines": 53
+  },
+  "updated": "2026-11-30T11:33:31"
+}

@@ -1,6 +1,5 @@
 // Drives headless Chrome through the DevTools protocol against a running
-// `npm run dev:worker` (or preview): leader playback, lyrics, offline, and
-// followers receiving the position in real time.
+// `npm run dev:worker` (or preview): playback, lyrics, seeking, offline, tablet.
 // Usage: node scripts/browser-check.mjs [base-url] [screenshot-dir]
 import { mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -9,7 +8,6 @@ import { launchChrome, reporter, sleep } from './cdp.mjs'
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:8787'
 const OUT = process.argv[3] ?? mkdtempSync(join(tmpdir(), 'band-check-'))
-const KEY = 'goodkarma'
 mkdirSync(OUT, { recursive: true })
 
 const { check, exitCode } = reporter()
@@ -37,196 +35,105 @@ try {
 } catch {}
 const L1 = pick(4) // a line well into the song
 const L2 = pick(9) // a later line to tap
-const L3 = pick(6) // another one for the follower
 const js = JSON.stringify
 
 const chrome = await launchChrome()
 const shot = (page, name) => page.screenshot(join(OUT, `${name}.png`))
 
-const lead = async (page, key) => {
-  await page.evaluate('document.querySelector(".chip-lead").click()')
-  await page.evaluate(`document.querySelector(".lead-dialog input").value = ${JSON.stringify(key)}`)
-  await page.evaluate('document.querySelector(".lead-form").requestSubmit()')
-  await sleep(800)
-}
+// --- Phone ---------------------------------------------------------------------
 
-// --- Leader on a phone -------------------------------------------------------
-
-const leader = await chrome.newPage()
-await leader.device(402, 874)
-await leader.navigate(`${BASE}/`)
-check('opens as follower', await leader.evaluate('document.getElementById("app").classList.contains("follow")'))
-await shot(leader, 'follower-waiting')
-
-await lead(leader, 'wrong')
-check('wrong key rejected', await leader.waitFor('document.getElementById("app").classList.contains("follow") && !document.querySelector(".toast-notice").hidden', 5000), await leader.evaluate('document.querySelector(".toast-notice")?.textContent'))
-
-await lead(leader, KEY)
-check('leader UI mounted', await leader.waitFor('document.querySelectorAll(".song").length > 0', 5000))
-check('leader chip live', await leader.waitFor('document.querySelector(".chip-live").textContent.startsWith("Leader · ")', 5000), await leader.evaluate('document.querySelector(".chip-live").textContent'))
-await shot(leader, 'phone-list')
+const phone = await chrome.newPage()
+await phone.device(402, 874)
+await phone.navigate(`${BASE}/`)
+check('song list shown', await phone.waitFor('document.querySelectorAll(".song").length > 0', 5000))
+await shot(phone, 'phone-list')
 if (firstArtist) {
-  check('song list shows the artist', await leader.evaluate(`document.querySelector(".song .song-artist")?.textContent === ${js(firstArtist)}`), await leader.evaluate('document.querySelector(".song .song-artist")?.textContent'))
+  check('song list shows the artist', await phone.evaluate(`document.querySelector(".song .song-artist")?.textContent === ${js(firstArtist)}`), await phone.evaluate('document.querySelector(".song .song-artist")?.textContent'))
 }
-check('songs start as not downloaded', await leader.waitFor('document.querySelectorAll(".song.is-missing").length === document.querySelectorAll(".song").length', 5000), await leader.evaluate('`${document.querySelectorAll(".song.is-missing").length}/${document.querySelectorAll(".song").length}`'))
-await leader.evaluate('document.querySelector(".song").click()')
-check('tapping a song downloads it first', await leader.waitFor('document.querySelector(".song").classList.contains("is-downloading") || !document.querySelector(".now-playing").hidden', 5000))
-check('track loaded', await leader.waitFor('!document.querySelector(".now-playing").hidden', 60000))
-check('leader plays from the cache, not the network', await leader.evaluate('document.getElementById("audio").currentSrc.startsWith("blob:")'), await leader.evaluate('document.getElementById("audio").currentSrc.slice(0, 30)'))
-check('downloaded song no longer marked missing', await leader.waitFor('!document.querySelector(".song").classList.contains("is-missing") && document.querySelector(".song .song-dl").textContent === ""', 5000))
+check('songs start as not downloaded', await phone.waitFor('document.querySelectorAll(".song.is-missing").length === document.querySelectorAll(".song").length', 5000), await phone.evaluate('`${document.querySelectorAll(".song.is-missing").length}/${document.querySelectorAll(".song").length}`'))
+await phone.evaluate('document.querySelector(".song").click()')
+check('tapping a song downloads it first', await phone.waitFor('document.querySelector(".song").classList.contains("is-downloading") || !document.querySelector(".now-playing").hidden', 5000))
+check('track loaded', await phone.waitFor('!document.querySelector(".now-playing").hidden', 60000))
+check('plays from the cache, not the network', await phone.evaluate('document.getElementById("audio").currentSrc.startsWith("blob:")'), await phone.evaluate('document.getElementById("audio").currentSrc.slice(0, 30)'))
+check('downloaded song no longer marked missing', await phone.waitFor('!document.querySelector(".song").classList.contains("is-missing") && document.querySelector(".song .song-dl").textContent === ""', 5000))
 if (firstArtist) {
-  check('now playing shows the artist', await leader.evaluate(`document.querySelector(".now-set").textContent.startsWith(${js(firstArtist)})`), await leader.evaluate('document.querySelector(".now-set").textContent'))
-  check('source link opens outside the app', await leader.evaluate('(() => { const a = document.querySelector(".now-source"); return !a.hidden && a.target === "_blank" && /^https?:/.test(a.href) })()'))
+  check('now playing shows the artist', await phone.evaluate(`document.querySelector(".now-set").textContent.startsWith(${js(firstArtist)})`), await phone.evaluate('document.querySelector(".now-set").textContent'))
+  check('source link opens outside the app', await phone.evaluate('(() => { const a = document.querySelector(".now-source"); return !a.hidden && a.target === "_blank" && /^https?:/.test(a.href) })()'))
 }
-check('lyrics view shown', await leader.evaluate('document.getElementById("app").classList.contains("view-lyrics")'))
-check('lyrics rendered', (await leader.evaluate('document.querySelectorAll(".lyric").length')) > 10)
-await shot(leader, 'phone-loaded')
+check('lyrics view shown', await phone.evaluate('document.getElementById("app").classList.contains("view-lyrics")'))
+check('lyrics rendered', (await phone.evaluate('document.querySelectorAll(".lyric").length')) > 10)
+await shot(phone, 'phone-loaded')
 
-await leader.evaluate('document.querySelector(".transport-play").click()')
-check('playing', await leader.waitFor('document.getElementById("audio").currentTime > 1', 10000), `t=${await leader.evaluate('document.getElementById("audio").currentTime')}`)
-check('no media error', await leader.evaluate('document.getElementById("audio").error === null'))
-await leader.evaluate(`document.getElementById("audio").currentTime = ${L1.time + 0.3}`)
-check('current line follows time', await leader.waitFor(`document.querySelector(".lyric.is-current")?.textContent === ${js(L1.text)}`, 3000), await leader.evaluate('document.querySelector(".lyric.is-current")?.textContent'))
+await phone.evaluate('document.querySelector(".transport-play").click()')
+check('playing', await phone.waitFor('document.getElementById("audio").currentTime > 1', 10000), `t=${await phone.evaluate('document.getElementById("audio").currentTime')}`)
+check('no media error', await phone.evaluate('document.getElementById("audio").error === null'))
+await phone.evaluate(`document.getElementById("audio").currentTime = ${L1.time + 0.3}`)
+check('current line follows time', await phone.waitFor(`document.querySelector(".lyric.is-current")?.textContent === ${js(L1.text)}`, 3000), await phone.evaluate('document.querySelector(".lyric.is-current")?.textContent'))
 await sleep(600)
-await shot(leader, 'phone-playing')
+await shot(phone, 'phone-playing')
 
 // --- Seeking: tap a lyric line, drag the bar ----------------------------------
 
-await leader.evaluate(`[...document.querySelectorAll(".lyric")].find((l) => l.textContent === ${js(L2.text)}).click()`)
-check('tap lyric seeks', await leader.waitFor(`Math.abs(document.getElementById("audio").currentTime - ${L2.time}) < 1.5`, 3000), `t=${(await leader.evaluate('document.getElementById("audio").currentTime')).toFixed(2)}`)
-check('tapped line is current', await leader.waitFor(`document.querySelector(".lyric.is-current")?.textContent === ${js(L2.text)}`, 2000))
+await phone.evaluate(`[...document.querySelectorAll(".lyric")].find((l) => l.textContent === ${js(L2.text)}).click()`)
+check('tap lyric seeks', await phone.waitFor(`Math.abs(document.getElementById("audio").currentTime - ${L2.time}) < 1.5`, 3000), `t=${(await phone.evaluate('document.getElementById("audio").currentTime')).toFixed(2)}`)
+check('tapped line is current', await phone.waitFor(`document.querySelector(".lyric.is-current")?.textContent === ${js(L2.text)}`, 2000))
 
-const duration = await leader.evaluate('document.getElementById("audio").duration')
+const duration = await phone.evaluate('document.getElementById("audio").duration')
 const expected = Math.floor(duration * 0.75)
 const expectedLabel = `${Math.floor(expected / 60)}:${String(expected % 60).padStart(2, '0')}`
-const bar = await leader.evaluate('(() => { const r = document.querySelector(".seek").getBoundingClientRect(); return { x: r.left + r.width * 0.25, y: r.top + r.height / 2, x2: r.left + r.width * 0.75 } })()')
-await leader.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: bar.x, y: bar.y, button: 'left', clickCount: 1 })
-await leader.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: bar.x2, y: bar.y, button: 'left' })
+const bar = await phone.evaluate('(() => { const r = document.querySelector(".seek").getBoundingClientRect(); return { x: r.left + r.width * 0.25, y: r.top + r.height / 2, x2: r.left + r.width * 0.75 } })()')
+await phone.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: bar.x, y: bar.y, button: 'left', clickCount: 1 })
+await phone.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: bar.x2, y: bar.y, button: 'left' })
 await sleep(100)
-check('bar previews while dragging', await leader.evaluate(`document.querySelector(".seek").classList.contains("is-scrubbing") && document.querySelector(".time-elapsed").textContent === "${expectedLabel}"`), `${await leader.evaluate('document.querySelector(".time-elapsed").textContent')} (expected ${expectedLabel})`)
-await leader.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: bar.x2, y: bar.y, button: 'left', clickCount: 1 })
-check('drag bar seeks to 75%', await leader.waitFor(`Math.abs(document.getElementById("audio").currentTime - ${duration * 0.75}) < 2`, 3000), `t=${(await leader.evaluate('document.getElementById("audio").currentTime')).toFixed(1)} of ${duration.toFixed(1)}`)
-check('bar back to live', await leader.evaluate('!document.querySelector(".seek").classList.contains("is-scrubbing")'))
-await leader.evaluate('document.getElementById("audio").currentTime = 52')
+check('bar previews while dragging', await phone.evaluate(`document.querySelector(".seek").classList.contains("is-scrubbing") && document.querySelector(".time-elapsed").textContent === "${expectedLabel}"`), `${await phone.evaluate('document.querySelector(".time-elapsed").textContent')} (expected ${expectedLabel})`)
+await phone.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: bar.x2, y: bar.y, button: 'left', clickCount: 1 })
+check('drag bar seeks to 75%', await phone.waitFor(`Math.abs(document.getElementById("audio").currentTime - ${duration * 0.75}) < 2`, 3000), `t=${(await phone.evaluate('document.getElementById("audio").currentTime')).toFixed(1)} of ${duration.toFixed(1)}`)
+check('bar back to live', await phone.evaluate('!document.querySelector(".seek").classList.contains("is-scrubbing")'))
+await phone.evaluate('document.getElementById("audio").currentTime = 52')
 await sleep(300)
 
 // --- A second song: download-then-load again, playing from the cache -----------
-await leader.evaluate('document.querySelector(".songs-back").click()')
-await leader.evaluate(`[...document.querySelectorAll(".song")].find((b) => b.textContent.normalize("NFC").includes(${js(secondTitle)})).click()`)
-check('second song downloaded and loaded', await leader.waitFor(`document.querySelector(".now-title").textContent.normalize("NFC") === ${js(secondTitle)} && !document.querySelector(".transport-play").disabled`, 60000), await leader.evaluate('document.querySelector(".now-title").textContent'))
-check('second song starts at 0, paused', await leader.evaluate('document.getElementById("audio").paused && document.getElementById("audio").currentTime === 0'))
-await leader.evaluate('document.querySelector(".transport-play").click()')
-check('second song plays from a blob too', await leader.waitFor('document.getElementById("audio").currentTime > 1 && document.getElementById("audio").currentSrc.startsWith("blob:")', 10000))
-await leader.evaluate('document.querySelector(".transport-pause").click()')
-// back to the first song, playing, for the follower checks below
-await leader.evaluate('document.querySelector(".songs-back").click()')
-await leader.evaluate(`[...document.querySelectorAll(".song")].find((b) => b.textContent.normalize("NFC").includes(${js(firstTitle)})).click()`)
-await leader.waitFor(`document.querySelector(".now-title").textContent.normalize("NFC") === ${js(firstTitle)}`, 20000)
-await leader.evaluate('document.querySelector(".transport-play").click()')
-await leader.evaluate(`document.getElementById("audio").currentTime = ${L1.time + 0.3}`)
-await sleep(600)
+await phone.evaluate('document.querySelector(".songs-back").click()')
+await phone.evaluate(`[...document.querySelectorAll(".song")].find((b) => b.textContent.normalize("NFC").includes(${js(secondTitle)})).click()`)
+check('second song downloaded and loaded', await phone.waitFor(`document.querySelector(".now-title").textContent.normalize("NFC") === ${js(secondTitle)} && !document.querySelector(".transport-play").disabled`, 60000), await phone.evaluate('document.querySelector(".now-title").textContent'))
+check('second song starts at 0, paused', await phone.evaluate('document.getElementById("audio").paused && document.getElementById("audio").currentTime === 0'))
+await phone.evaluate('document.querySelector(".transport-play").click()')
+check('second song plays from a blob too', await phone.waitFor('document.getElementById("audio").currentTime > 1 && document.getElementById("audio").currentSrc.startsWith("blob:")', 10000))
+await phone.evaluate('document.querySelector(".transport-pause").click()')
 
-// --- Follower on a second device --------------------------------------------
+// --- Offline -------------------------------------------------------------------
 
-const follower = await chrome.newPage()
-await follower.device(402, 874)
-await follower.navigate(`${BASE}/`)
-check('follower live', await follower.waitFor('document.querySelector(".chip-live").textContent === "Live"', 5000), await follower.evaluate('document.querySelector(".chip-live").textContent'))
-check('follower sees title', await follower.waitFor(`document.querySelector(".now-title").textContent.normalize("NFC") === ${js(firstTitle)}`, 5000), await follower.evaluate('document.querySelector(".now-title").textContent'))
-check('follower line matches leader', await follower.waitFor(`document.querySelector(".lyric.is-current")?.textContent === ${js(L1.text)} || document.querySelector(".lyric.is-current")?.textContent === ${js(pick(5).text)}`, 5000), await follower.evaluate('document.querySelector(".lyric.is-current")?.textContent'))
-check('leader counts follower', await leader.waitFor('document.querySelector(".chip-live").textContent === "Leader · 1"', 5000), await leader.evaluate('document.querySelector(".chip-live").textContent'))
-await shot(follower, 'follower-live')
+check('offline chip visible', await phone.waitFor('!document.querySelector(".chip-offline").hidden'))
+await phone.evaluate('document.querySelector(".chip-offline").click()')
+check('download finished', await phone.waitFor('document.querySelector(".chip-offline").textContent.startsWith("Offline")', 60000), await phone.evaluate('document.querySelector(".chip-offline").textContent'))
+check('service worker active', await phone.waitFor('navigator.serviceWorker.controller !== null', 10000))
 
-await leader.evaluate(`[...document.querySelectorAll(".lyric")].find((l) => l.textContent === ${js(L3.text)}).click()`)
-check('follower follows lyric tap', await follower.waitFor(`document.querySelector(".lyric.is-current")?.textContent === ${js(L3.text)}`, 5000), await follower.evaluate('document.querySelector(".lyric.is-current")?.textContent'))
-check('follower lyrics not tappable', await follower.evaluate('!document.querySelector(".lyrics").classList.contains("is-seekable") && document.querySelector(".lyric").getAttribute("role") === null'))
-await leader.evaluate('document.getElementById("audio").currentTime = 52')
-await sleep(300)
-
-// --- Listening on the follower -----------------------------------------------
-
-check('monitor idle by default', await follower.evaluate('document.getElementById("monitor").paused && !document.getElementById("monitor").getAttribute("src")'))
-await follower.evaluate('document.querySelector(".chip-listen").click()')
-check('listening starts', await follower.waitFor('!document.getElementById("monitor").paused && document.getElementById("monitor").currentTime > 0', 10000), await follower.evaluate('document.querySelector(".chip-listen").textContent'))
-await sleep(2500)
-const leaderPos = await leader.evaluate('document.getElementById("audio").currentTime')
-const monitorPos = await follower.evaluate('document.getElementById("monitor").currentTime')
-check('monitor in sync with leader', Math.abs(leaderPos - monitorPos) < 1, `leader ${leaderPos.toFixed(2)}s, monitor ${monitorPos.toFixed(2)}s`)
-await shot(follower, 'follower-listening')
-
-await leader.evaluate('document.querySelector(".transport-pause").click()')
-await sleep(500)
-const leaderTime = await leader.evaluate('document.getElementById("audio").currentTime')
-check('monitor pauses with leader', await follower.waitFor('document.getElementById("monitor").paused', 5000))
-await leader.evaluate('document.querySelector(".transport-restart").click()')
-// Position 0 is on the first line when the file opens with one (a countdown), else before any.
-check('follower follows restart', await follower.waitFor('(() => { const cur = document.querySelector(".lyric.is-current"); return cur === null || cur === document.querySelector(".lyric") })()', 5000), `leader paused at ${leaderTime.toFixed(1)}s then restarted`)
-check('monitor follows restart', await follower.waitFor('document.getElementById("monitor").paused && document.getElementById("monitor").currentTime < 1', 5000), `monitor at ${await follower.evaluate('document.getElementById("monitor").currentTime')}`)
-
-await leader.evaluate('document.querySelector(".transport-play").click()')
-check('monitor resumes with leader', await follower.waitFor('!document.getElementById("monitor").paused', 5000))
-await follower.evaluate('document.querySelector(".chip-listen").click()')
-check('muted again', await follower.waitFor('document.getElementById("monitor").paused && document.querySelector(".chip-listen").textContent === "Muted"', 5000))
-await sleep(2500)
-check('stays muted on heartbeat', await follower.evaluate('document.getElementById("monitor").paused'))
-await leader.evaluate('document.querySelector(".transport-pause").click()')
-
-// --- Takeover and step down ---------------------------------------------------
-
-const other = await chrome.newPage()
-await other.device(402, 874)
-await other.navigate(`${BASE}/`)
-await lead(other, KEY)
-check('second device leads', await other.waitFor('document.querySelectorAll(".song").length > 0', 5000))
-check('first device demoted', await leader.waitFor('document.getElementById("app").classList.contains("follow")', 5000), await leader.evaluate('document.querySelector(".toast-notice")?.textContent'))
-await shot(leader, 'demoted')
-
-await other.evaluate('window.confirm = () => true')
-await other.evaluate('document.querySelector(".chip-live").click()')
-check('step down', await other.waitFor('document.getElementById("app").classList.contains("follow")', 5000))
-check('followers see leader offline', await follower.waitFor('document.querySelector(".chip-live").textContent === "Leader offline"', 5000))
-
-// --- Offline on the leader device --------------------------------------------
-
-await lead(leader, KEY)
-await leader.waitFor('document.querySelectorAll(".song").length > 0', 5000)
-check('offline chip visible', await leader.waitFor('!document.querySelector(".chip-offline").hidden'))
-await leader.evaluate('document.querySelector(".chip-offline").click()')
-check('download finished', await leader.waitFor('document.querySelector(".chip-offline").textContent.startsWith("Offline")', 60000), await leader.evaluate('document.querySelector(".chip-offline").textContent'))
-check('service worker active', await leader.waitFor('navigator.serviceWorker.controller !== null', 10000))
-
-await leader.offline(true)
-await leader.navigate(`${BASE}/`)
-check('offline reload keeps leader role', (await leader.evaluate('document.querySelectorAll(".song").length')) > 0)
-await leader.evaluate('document.querySelector(".song").click()')
-await leader.waitFor('!document.querySelector(".now-playing").hidden', 10000)
-await leader.evaluate('document.querySelector(".transport-play").click()')
-check('offline playing', await leader.waitFor('document.getElementById("audio").currentTime > 1', 10000), `t=${await leader.evaluate('document.getElementById("audio").currentTime')}`)
-check('offline no media error', await leader.evaluate('document.getElementById("audio").error === null'))
-check('offline chip says so', await leader.waitFor('document.querySelector(".chip-live").textContent === "Leader · offline"', 5000), await leader.evaluate('document.querySelector(".chip-live").textContent'))
-await shot(leader, 'phone-offline-playing')
-await leader.evaluate('document.querySelector(".transport-pause").click()')
-await leader.offline(false)
+await phone.offline(true)
+await phone.navigate(`${BASE}/`)
+check('offline reload shows the songs', (await phone.evaluate('document.querySelectorAll(".song").length')) > 0)
+await phone.evaluate('document.querySelector(".song").click()')
+await phone.waitFor('!document.querySelector(".now-playing").hidden', 10000)
+await phone.evaluate('document.querySelector(".transport-play").click()')
+check('offline playing', await phone.waitFor('document.getElementById("audio").currentTime > 1', 10000), `t=${await phone.evaluate('document.getElementById("audio").currentTime')}`)
+check('offline no media error', await phone.evaluate('document.getElementById("audio").error === null'))
+await shot(phone, 'phone-offline-playing')
+await phone.evaluate('document.querySelector(".transport-pause").click()')
+await phone.offline(false)
 
 // --- Tablet --------------------------------------------------------------------
 
-await leader.device(1024, 744)
-await leader.navigate(`${BASE}/`)
-await leader.evaluate('document.querySelector(".song").click()')
+await phone.device(1024, 744)
+await phone.navigate(`${BASE}/`)
+await phone.evaluate('document.querySelector(".song").click()')
 await sleep(300)
-await leader.evaluate('document.querySelector(".transport-play").click()')
-await leader.evaluate('document.getElementById("audio").currentTime = 52')
+await phone.evaluate('document.querySelector(".transport-play").click()')
+await phone.evaluate('document.getElementById("audio").currentTime = 52')
 await sleep(800)
-check('tablet shows both panes', await leader.evaluate('getComputedStyle(document.querySelector(".songs")).display !== "none" && getComputedStyle(document.querySelector(".lyrics")).display !== "none"'))
-await shot(leader, 'tablet-playing')
-await leader.evaluate('document.querySelector(".transport-pause").click()')
+check('tablet shows both panes', await phone.evaluate('getComputedStyle(document.querySelector(".songs")).display !== "none" && getComputedStyle(document.querySelector(".lyrics")).display !== "none"'))
+await shot(phone, 'tablet-playing')
+await phone.evaluate('document.querySelector(".transport-pause").click()')
 
-await follower.device(1024, 744)
-await sleep(300)
-await shot(follower, 'tablet-follower')
-
-const errors = [...leader.consoleErrors(), ...follower.consoleErrors(), ...other.consoleErrors()]
-  .filter((text) => !text.includes('WebSocket connection') && !text.includes('net::ERR_INTERNET_DISCONNECTED'))
+const errors = phone.consoleErrors().filter((text) => !text.includes('net::ERR_INTERNET_DISCONNECTED'))
 check('no console errors', errors.length === 0, errors.join(' | '))
 
 console.log(`\nscreenshots in ${OUT}`)

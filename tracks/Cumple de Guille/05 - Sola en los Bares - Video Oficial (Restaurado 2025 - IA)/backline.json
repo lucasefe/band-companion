@@ -1,0 +1,53 @@
+{
+  "backline": "0.1.0",
+  "hash": "cb900356",
+  "song": {
+    "artist": "MAN RAY",
+    "title": "Sola en los Bares - Video Oficial (Restaurado 2025 - IA)"
+  },
+  "source": {
+    "kind": "url",
+    "url": "https://www.youtube.com/watch?v=LIUsGYNx_zQ",
+    "file": "source.webm",
+    "meta": {
+      "id": "LIUsGYNx_zQ",
+      "title": "MAN RAY - Sola en los Bares - Video Oficial (Restaurado 2025 - IA)",
+      "track": null,
+      "artist": null,
+      "album": null,
+      "channel": "MAN RAY",
+      "uploader": "MAN RAY",
+      "duration": 186,
+      "webpage_url": "https://www.youtube.com/watch?v=LIUsGYNx_zQ",
+      "upload_date": "20251016"
+    }
+  },
+  "job": "/Users/lucasefe/Code/lucasefe/backline/jobs/MAN RAY - Sola en los Bares - Video Oficial (Restaurado 2025 - IA) (cb900356)",
+  "project": "Sola en los Bares - Video Oficial (Restaurado 2025 - IA).RPP",
+  "files": {
+    "lyrics": null,
+    "drums": "Sola en los Bares - Video Oficial (Restaurado 2025 - IA).wav"
+  },
+  "timeline": {
+    "count_in_bars": 2,
+    "count_in_seconds": 3.865668,
+    "song_starts_at": 2.572068,
+    "bpm": 124.17,
+    "meter": 4
+  },
+  "grid": {
+    "mode": "straight",
+    "bpm": 124.17,
+    "confident_beats": 328,
+    "residual_p95_ms": 15.3,
+    "residual_max_ms": 25.9,
+    "dropped": 0,
+    "inserted": 0,
+    "reason": null
+  },
+  "lyrics": {
+    "source": "project",
+    "lines": 0
+  },
+  "updated": "2026-11-30T11:33:31"
+}

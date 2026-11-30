@@ -49,7 +49,7 @@ backline add <audio-file | URL> [--set "Cumple de Guille"] [--number 3]
 1. **Analysis** (~20 s on an M-series Mac): Demucs separates drums and vocals, ADTOF
    transcribes the drums, Beat This! finds the beat and the first downbeat, lyrics come from
    [LRCLIB](https://lrclib.net) and are checked against the isolated vocal.
-2. **The project** `~/Music/Backline/jobs/<Artist - Title (hash)>/<Title>.RPP` is written
+2. **The project** `jobs/<Artist - Title (hash)>/<Title>.RPP` is written
    once: the drums as MIDI with your instrument loaded, the song muted underneath, the count-in,
    and every lyric line as a marker. **The song folder** `tracks/<set>/<NN - Title>/` gets
    `Title.lrc` and `backline.json` right away. The set comes from `--set` or `backline.toml`;
@@ -103,7 +103,11 @@ To get *your* marker edits into the `.lrc`, that's `backline export`, not `lyric
 
 ### The job folder
 
-Everything that is not a deliverable lives outside the repo, in `~/Music/Backline/jobs/`:
+Everything that is not a deliverable lives in `jobs/` at the repo root — git-ignored (~160 MB a
+song). The band gets it through a file server instead: `mise run jobs:push` copies it to
+`https://delta.ojos-antares.ts.net` (tailnet only, user `band`), where a project can be
+downloaded as a zip and the edited `.RPP` dropped back; `mise run jobs:pull` brings those
+edits home before `backline export`.
 
 ```
 Juanes - Fotografia (4b74e33d)/
@@ -170,7 +174,7 @@ confidence. GM notes: kick 36, snare 38, toms 45, hi-hat 42, cymbals 49, count-i
 Once: open a generated project, put your drum VSTi on the MIDI track, pick the kit, save, then
 
 ```bash
-backline fx-template "~/Music/Backline/jobs/<job>/<Title>.RPP"
+backline fx-template "jobs/<job>/<Title>.RPP"
 ```
 
 The chain (plugin and state, kit included) is stored in `~/.config/backline/midi-track.RfxChain`
@@ -202,7 +206,7 @@ Studio recordings only — a live or cover version gets the right words at the w
 
 ```toml
 [paths]
-jobs = "~/Music/Backline/jobs"   # input/, work/ and the project; big, not in git
+jobs = "jobs"                    # input/, work/ and the project; relative to this file, not in git
 tracks = "tracks"                # the song folders, relative to this file
 
 [tracks]

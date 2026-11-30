@@ -33,7 +33,11 @@ The venv is activated on `cd`; `backline` is on PATH. `UV_PROJECT` points uv at 
 
 The reference material: `https://www.youtube.com/watch?v=flr8vDQ9Wuc` (Juanes – Fotografía; music
 video 244 s vs 241 s album cut → lyrics offset +0.80 s is expected), job
-`~/Music/Backline/jobs/Juanes - Fotografia (4b74e33d)`, song folder `tracks/Cumple de Guille/02 - Fotografía`.
+`jobs/Juanes - Fotografia (4b74e33d)`, song folder `tracks/Cumple de Guille/02 - Fotografía`.
+`jobs/` is git-ignored (source audio + stems, ~160 MB a song) and shared with the band through
+dufs on delta (`mise run jobs:push` / `jobs:pull`, rsync `-u` both ways, Reaper caches excluded);
+`export_all` finds each song's job by the `hash` in its `backline.json`, not by the `job` path
+stored there (informational).
 
 ## Tracks
 

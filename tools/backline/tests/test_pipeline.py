@@ -177,14 +177,17 @@ def test_the_saved_project_is_the_source(loop_wav: Path, tmp_path: Path):
     assert kept.project_kept and project.read_text() == text
     assert kept.outputs["midi"].exists()
 
-    # export_all walks tracks/ through backline.json; folders without a job are skipped.
+    # export_all walks tracks/ and finds each job by the hash in backline.json; folders without
+    # one, or whose job is gone, are skipped.
     tracks = tmp_path / "tracks"
     folder = tracks / "Gig" / "01 - loop"
     folder.mkdir(parents=True)
     moved = resimplify(job.dir, config=cfg, deliver_to=folder)
     assert moved.output_dir == folder and (folder / "backline.json").exists()
     (tracks / "Gig" / "02 - Hand made").mkdir()
-    (tracks / "Gig" / "02 - Hand made" / "backline.json").write_text('{"job": "/nowhere"}')
+    (tracks / "Gig" / "02 - Hand made" / "backline.json").write_text("{}")
+    (tracks / "Gig" / "03 - Gone").mkdir()
+    (tracks / "Gig" / "03 - Gone" / "backline.json").write_text('{"hash": "00000000"}')
     cfg_tracks = Config(
         path=None,
         jobs=cfg.jobs,

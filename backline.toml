@@ -1,8 +1,9 @@
 # Backline configuration. The CLI looks for this file upwards from the current directory.
 
 [paths]
-# Where `backline add` keeps a song's input/, work/ and <Title>.RPP. Big, not in git.
-jobs = "~/Music/Backline/jobs"
+# Where `backline add` keeps a song's input/, work/ and <Title>.RPP. Relative to this file.
+# Big and git-ignored; shared with the band through Syncthing, not git.
+jobs = "jobs"
 # The song folders the app plays: <tracks>/<set>/<NN - Title>/. Relative to this file.
 tracks = "tracks"
 

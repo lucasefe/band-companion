@@ -12,7 +12,7 @@ from typing import Any, Protocol
 from backline import job as J
 from backline.catalog import find_by_hash, write_record
 from backline.config import Config, load_config, song_folder
-from backline.job import DEFAULT_ROOT, Job, source_hash
+from backline.job import Job, source_hash
 
 PRIMARY = "conservative"  # the unmuted MIDI track and <title>.mid; other profiles get a suffix
 GRID_VERSION = 3  # bump when choose_grid() changes; the tempo stage is cached on it
@@ -21,7 +21,7 @@ OUTPUT_FORMAT = 16  # bump when the output stage writes different files/content 
 
 @dataclass
 class RunOptions:
-    out_root: Path = DEFAULT_ROOT
+    out_root: Path  # where jobs live; backline.toml [paths] jobs
     deliver_to: Path | None = None  # explicit song folder for the .lrc and the render
     set_name: str | None = None  # else tracks/<set>/<NN - Title> from backline.toml
     number: int | None = None
@@ -199,8 +199,9 @@ def export(
 def export_all(
     config: Config | None = None, reporter: Reporter | None = None
 ) -> list[tuple[Path, RunResult | Exception]]:
-    """export() for every song folder under the configured tracks/ whose backline.json points
-    at a job that still exists. Folders without a job (hand-made) are skipped."""
+    """export() for every song folder under the configured tracks/ whose backline.json names
+    a source hash with a job under the configured jobs/. Folders without one (hand-made, or
+    the job is gone) are skipped."""
     from backline.catalog import RECORD_NAME, read_record
 
     cfg = config or load_config()
@@ -210,8 +211,8 @@ def export_all(
     for record_path in sorted(cfg.tracks.glob(f"*/*/{RECORD_NAME}")):
         folder = record_path.parent
         record = read_record(folder) or {}
-        job_dir = Path(record.get("job", "")).expanduser() if record.get("job") else None
-        if not job_dir or not job_dir.is_dir():
+        job_dir = Job.find(cfg.jobs, record["hash"]) if record.get("hash") else None
+        if not job_dir:
             continue
         try:
             results.append((folder, export(job_dir, reporter, cfg)))

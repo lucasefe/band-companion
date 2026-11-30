@@ -34,7 +34,7 @@ const DEFAULT_SET = 'Songs'
 // and optionally one .lrc or .txt with the lyrics.
 //
 // Folder names are normalized to NFC everywhere: macOS reports NFD, git checks
-// out NFC, and the folder path doubles as the track id shared with followers.
+// out NFC, and the folder path doubles as the track id.
 const audio = Object.fromEntries(
   Object.entries(audioManifest as Record<string, AudioEntry>).map(([folder, entry]) => [folder.normalize('NFC'), entry]),
 )

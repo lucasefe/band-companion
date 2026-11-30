@@ -1,26 +1,92 @@
 {
   "Cumple de Guille/01 - I Touch Myself": {
-    "key": "d9cac61a1f4f6323.wav",
-    "bytes": 59151786,
-    "source": "I Touch Myself.wav",
+    "key": "a92d4dfc9dca5b29.wav",
+    "bytes": 59151780,
+    "source": "I Touch Myself-001.wav",
     "uploaded": [
-      "remote"
+      "remote",
+      "local"
     ]
   },
   "Cumple de Guille/02 - Fotografia": {
-    "key": "c5e1f2791c09d491.wav",
+    "key": "4f39257e5597e586.wav",
     "bytes": 65855934,
     "source": "Fotografia.wav",
     "uploaded": [
-      "remote"
+      "remote",
+      "local"
     ]
   },
   "Cumple de Guille/03 - The Look": {
-    "key": "1da0306a224f2f77.wav",
-    "bytes": 62259480,
+    "key": "f061d3fa35b0616f.wav",
+    "bytes": 62259486,
     "source": "The Look.wav",
     "uploaded": [
-      "remote"
+      "remote",
+      "local"
+    ]
+  },
+  "Cumple de Guille/04 - Summer Of 69": {
+    "key": "bf0cdbbea54540b2.wav",
+    "bytes": 55629168,
+    "source": "Summer Of 69.wav",
+    "uploaded": [
+      "remote",
+      "local"
+    ]
+  },
+  "Cumple de Guille/05 - Sola en los Bares - Video Oficial (Restaurado 2025 - IA)": {
+    "key": "3afb43aa83c1fb71.wav",
+    "bytes": 49886976,
+    "source": "Sola en los Bares - Video Oficial (Restaurado 2025 - IA).wav",
+    "uploaded": [
+      "remote",
+      "local"
+    ]
+  },
+  "Cumple de Guille/06 - Candy": {
+    "key": "50082ebfae88fd3a.wav",
+    "bytes": 70324902,
+    "source": "Candy.wav",
+    "uploaded": [
+      "remote",
+      "local"
+    ]
+  },
+  "Cumple de Guille/07 - Yo no me quiero casar y usted HD": {
+    "key": "bf48a6e2fc1dafaf.wav",
+    "bytes": 62522106,
+    "source": "Yo no me quiero casar y usted HD.wav",
+    "uploaded": [
+      "remote",
+      "local"
+    ]
+  },
+  "Cumple de Guille/08 - Nos Siguen Pegando Abajo": {
+    "key": "f7c1f75a63254875.wav",
+    "bytes": 54355032,
+    "source": "Nos Siguen Pegando Abajo.wav",
+    "uploaded": [
+      "remote",
+      "local"
+    ]
+  },
+  "Cumple de Guille/10 - FANÁTICO": {
+    "key": "9b433234dc0f9d00.wav",
+    "bytes": 44693784,
+    "source": "FANÁTICO.wav",
+    "uploaded": [
+      "remote",
+      "local"
+    ]
+  },
+  "Cumple de Guille/11 - Mary Poppins y el deshollinador": {
+    "key": "8778ecafd40961d0.wav",
+    "bytes": 66506622,
+    "source": "Mary Poppins y el deshollinador.wav",
+    "uploaded": [
+      "remote",
+      "local"
     ]
   }
 }

@@ -1,0 +1,53 @@
+{
+  "backline": "0.1.0",
+  "hash": "92a19cec",
+  "song": {
+    "artist": "Alannah Myles",
+    "title": "Black Velvet"
+  },
+  "source": {
+    "kind": "url",
+    "url": "https://www.youtube.com/watch?v=tT4d1LQy4es",
+    "file": "source.webm",
+    "meta": {
+      "id": "tT4d1LQy4es",
+      "title": "Alannah Myles - Black Velvet",
+      "track": null,
+      "artist": null,
+      "album": null,
+      "channel": "Alannah Myles",
+      "uploader": "Alannah Myles",
+      "duration": 291,
+      "webpage_url": "https://www.youtube.com/watch?v=tT4d1LQy4es",
+      "upload_date": "20140826"
+    }
+  },
+  "job": "/Users/lucasefe/Code/lucasefe/backline/jobs/Alannah Myles - Black Velvet (92a19cec)",
+  "project": "Black Velvet.RPP",
+  "files": {
+    "lyrics": "Black Velvet.lrc",
+    "drums": "Black Velvet.wav"
+  },
+  "timeline": {
+    "count_in_bars": 2,
+    "count_in_seconds": 5.279947,
+    "song_starts_at": 3.396547,
+    "bpm": 90.91,
+    "meter": 4
+  },
+  "grid": {
+    "mode": "tracked",
+    "bpm": 90.91,
+    "confident_beats": 355,
+    "residual_p95_ms": 465.0,
+    "residual_max_ms": 4119.8,
+    "dropped": 63,
+    "inserted": 6,
+    "reason": "straight fit too loose (p95 465 ms, max 4120 ms)"
+  },
+  "lyrics": {
+    "source": "project",
+    "lines": 42
+  },
+  "updated": "2026-11-30T11:33:31"
+}

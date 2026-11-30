@@ -48,6 +48,16 @@ description = "export + sync-audio + build + wrangler deploy"
 depends = ["export"]
 run = "npm run deploy"
 
+# --- jobs: shared with the band through dufs at https://delta.ojos-antares.ts.net ---------
+# -u never overwrites a file that is newer on the receiving side; Reaper's caches stay local.
+[tasks."jobs:push"]
+description = "Copy jobs/ to delta"
+run = "rsync -au --exclude Backups --exclude peaks --exclude Media --exclude '.*' jobs/ delta:backline/jobs/"
+
+[tasks."jobs:pull"]
+description = "Copy what the band uploaded to delta back into jobs/"
+run = "rsync -au --exclude Backups --exclude peaks --exclude Media --exclude '.*' delta:backline/jobs/ jobs/"
+
 [tasks."check:browser"]
 description = "Headless Chrome run-through against a running worker"
 run = "node scripts/browser-check.mjs"

@@ -48,7 +48,7 @@ export class Player {
 
   }
 
-  // Lock-screen / headset controls. The follower's monitor claims them in its mode.
+  // Lock-screen / headset controls.
   attachMediaSession(): void {
     if (!('mediaSession' in navigator)) return
     navigator.mediaSession.setActionHandler('play', () => this.play())

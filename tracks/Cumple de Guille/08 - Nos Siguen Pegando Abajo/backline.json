@@ -1,0 +1,53 @@
+{
+  "backline": "0.1.0",
+  "hash": "d3c3dd39",
+  "song": {
+    "artist": "Charly García",
+    "title": "Nos Siguen Pegando Abajo"
+  },
+  "source": {
+    "kind": "url",
+    "url": "https://www.youtube.com/watch?v=jzO8x1pnbCk",
+    "file": "source.webm",
+    "meta": {
+      "id": "jzO8x1pnbCk",
+      "title": "Charly García - Nos Siguen Pegando Abajo (Audio)",
+      "track": null,
+      "artist": null,
+      "album": null,
+      "channel": "Charly Garcia",
+      "uploader": "Charly Garcia",
+      "duration": 203,
+      "webpage_url": "https://www.youtube.com/watch?v=jzO8x1pnbCk",
+      "upload_date": "20181013"
+    }
+  },
+  "job": "/Users/lucasefe/Code/lucasefe/backline/jobs/Charly García - Nos Siguen Pegando Abajo (d3c3dd39)",
+  "project": "Nos Siguen Pegando Abajo.RPP",
+  "files": {
+    "lyrics": "Nos Siguen Pegando Abajo.lrc",
+    "drums": "Nos Siguen Pegando Abajo.wav"
+  },
+  "timeline": {
+    "count_in_bars": 2,
+    "count_in_seconds": 3.15002,
+    "song_starts_at": 2.97762,
+    "bpm": 152.38,
+    "meter": 4
+  },
+  "grid": {
+    "mode": "straight",
+    "bpm": 152.38,
+    "confident_beats": 492,
+    "residual_p95_ms": 18.6,
+    "residual_max_ms": 29.9,
+    "dropped": 0,
+    "inserted": 0,
+    "reason": null
+  },
+  "lyrics": {
+    "source": "project",
+    "lines": 29
+  },
+  "updated": "2026-11-20T18:40:38"
+}

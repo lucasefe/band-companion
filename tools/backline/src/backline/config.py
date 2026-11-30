@@ -41,7 +41,7 @@ def load_config(path: Path | None = None) -> Config:
     count_in = data.get("count_in", {})
     return Config(
         path=path,
-        jobs=_resolve(paths.get("jobs", "~/Music/Backline/jobs"), base),
+        jobs=_resolve(paths.get("jobs", "jobs"), base),
         tracks=_resolve(tracks_raw, base) if tracks_raw else None,
         default_set=data.get("tracks", {}).get("default_set"),
         count_in_bars=int(count_in.get("bars", 2)),

@@ -1,0 +1,53 @@
+{
+  "backline": "0.1.0",
+  "hash": "cebf8044",
+  "song": {
+    "artist": "Lali",
+    "title": "FANÁTICO"
+  },
+  "source": {
+    "kind": "url",
+    "url": "https://www.youtube.com/watch?v=ciCdqMA7_Hg",
+    "file": "source.webm",
+    "meta": {
+      "id": "ciCdqMA7_Hg",
+      "title": "Lali - FANÁTICO",
+      "track": null,
+      "artist": null,
+      "album": null,
+      "channel": "LatinHype",
+      "uploader": "LatinHype",
+      "duration": 166,
+      "webpage_url": "https://www.youtube.com/watch?v=ciCdqMA7_Hg",
+      "upload_date": "20241001"
+    }
+  },
+  "job": "/Users/lucasefe/Code/lucasefe/backline/jobs/Lali - FANÁTICO (cebf8044)",
+  "project": "FANÁTICO.RPP",
+  "files": {
+    "lyrics": "FANÁTICO.lrc",
+    "drums": "FANÁTICO.wav"
+  },
+  "timeline": {
+    "count_in_bars": 2,
+    "count_in_seconds": 3.809524,
+    "song_starts_at": 3.276124,
+    "bpm": 126.0,
+    "meter": 4
+  },
+  "grid": {
+    "mode": "straight",
+    "bpm": 126.0,
+    "confident_beats": 312,
+    "residual_p95_ms": 14.0,
+    "residual_max_ms": 37.4,
+    "dropped": 0,
+    "inserted": 0,
+    "reason": null
+  },
+  "lyrics": {
+    "source": "project",
+    "lines": 53
+  },
+  "updated": "2026-11-30T11:33:31"
+}

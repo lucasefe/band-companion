@@ -19,6 +19,12 @@ def test_load_config_resolves_paths_relative_to_the_file(tmp_path: Path):
     assert (cfg.count_in_bars, cfg.count_in_note) == (1, 76)
 
 
+def test_jobs_default_to_a_folder_next_to_the_config(tmp_path: Path):
+    cfg_file = tmp_path / CONFIG_NAME
+    cfg_file.write_text("")
+    assert load_config(cfg_file).jobs == tmp_path / "jobs"
+
+
 def test_find_config_walks_up(tmp_path: Path):
     (tmp_path / CONFIG_NAME).write_text("")
     deep = tmp_path / "a" / "b"

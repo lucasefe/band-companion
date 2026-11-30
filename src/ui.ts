@@ -2,7 +2,6 @@ import { el, formatTime } from './dom'
 import { LyricsView } from './lyrics-view'
 import { formatBytes, type OfflineProgress } from './offline'
 import type { PlayerState } from './player'
-import type { LeaderLink } from './sync'
 import { describe, type Track, type TrackSet } from './tracks'
 import type { WakeLockStatus } from './wakelock'
 
@@ -23,7 +22,6 @@ export interface UIHandlers {
   onSelectSet: (setId: string) => void
   onDownload: () => void
   onReload: () => void
-  onStepDown: () => void
   // Playback position in seconds, read every frame while playing.
   getTime: () => number
 }
@@ -43,8 +41,6 @@ export class UI {
   private readonly lyrics: LyricsView
   private readonly offlineChip: HTMLButtonElement
   private readonly wakeChip: HTMLSpanElement
-  private readonly liveChip: HTMLButtonElement
-  private readonly notice: HTMLElement
   private readonly nowPlaying: HTMLElement
   private readonly nowTitle: HTMLElement
   private readonly nowSet: HTMLElement
@@ -72,13 +68,6 @@ export class UI {
     this.offlineChip = el('button', { class: 'chip chip-offline', type: 'button', hidden: true })
     this.offlineChip.addEventListener('click', () => this.handlers.onDownload())
     this.wakeChip = el('span', { class: 'chip chip-wake', role: 'status' })
-    this.liveChip = el('button', { class: 'chip chip-live', type: 'button', text: 'Leader' })
-    this.liveChip.addEventListener('click', () => {
-      if (confirm('Stop leading? Followers will keep the last position until someone else leads.')) {
-        this.handlers.onStepDown()
-      }
-    })
-    this.notice = el('div', { class: 'toast toast-notice', role: 'status', hidden: true })
 
     this.songsButton = el('button', { class: 'pill songs-back', type: 'button', text: '\u2039 Songs' })
     this.songsButton.addEventListener('click', () => this.showView('songs'))
@@ -126,16 +115,14 @@ export class UI {
       el('header', { class: 'topbar' }, [
         el('h1', { class: 'brand', text: 'Backline' }),
         this.songsButton,
-        el('div', { class: 'chips' }, [this.offlineChip, this.wakeChip, this.liveChip]),
+        el('div', { class: 'chips' }, [this.offlineChip, this.wakeChip]),
       ]),
       this.setsNav,
       el('main', { class: 'songs' }, [this.songList]),
       this.lyrics.element,
       this.nowPlaying,
       this.toast,
-      this.notice,
     )
-    root.classList.remove('follow')
     this.showView('songs')
 
     this.renderSets()
@@ -225,7 +212,7 @@ export class UI {
     this.nowPlaying.classList.toggle('is-playing', playing)
   }
 
-  // Leader only: which songs are on the device. Playing always goes through the cache.
+  // Which songs are on the device. Playing always goes through the cache.
   updateDownloads(cached: Set<string>): void {
     for (const [id, button] of this.songButtons) {
       const label = button.querySelector('.song-dl')
@@ -307,41 +294,8 @@ export class UI {
     }
   }
 
-  updateLink(link: LeaderLink): void {
-    const chip = this.liveChip
-    chip.classList.remove('is-ok', 'is-warn', 'is-busy')
-    switch (link.status) {
-      case 'live':
-        chip.textContent = `Leader \u00b7 ${link.followers}`
-        chip.classList.add('is-ok')
-        break
-      case 'connecting':
-        chip.textContent = 'Leader \u00b7 connecting\u2026'
-        chip.classList.add('is-busy')
-        break
-      case 'offline':
-        chip.textContent = 'Leader \u00b7 offline'
-        chip.classList.add('is-warn')
-        break
-    }
-  }
-
-  showNotice(text: string): void {
-    this.notice.textContent = text
-    this.notice.hidden = false
-    window.setTimeout(() => (this.notice.hidden = true), 4000)
-  }
-
   showUpdateAvailable(): void {
     this.toast.hidden = false
-  }
-
-  hideUpdateAvailable(): void {
-    this.toast.hidden = true
-  }
-
-  destroy(): void {
-    this.lyrics.stop()
   }
 
   private renderPosition(time: number): void {

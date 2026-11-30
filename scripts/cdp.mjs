@@ -35,7 +35,7 @@ export async function launchChrome(port = 9333) {
 
   const browser = await connect(version.webSocketDebuggerUrl)
   return {
-    // Each context has its own storage, so roles stay independent.
+    // Each context has its own storage.
     async newPage(url) {
       const { browserContextId } = await browser.send('Target.createBrowserContext')
       const { targetId } = await browser.send('Target.createTarget', { url: 'about:blank', browserContextId })
